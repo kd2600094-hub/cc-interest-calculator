@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#241044"><title>CC Interest Calculator</title>
+<style>
+:root{--violet:#241044;--violet2:#3c1d66;--gold:#d8b45a;--gold2:#f0d78f;--ink:#241936;--muted:#766d82;--paper:#fbf9ff}
+*{box-sizing:border-box}body{margin:0;background:linear-gradient(145deg,#1e0c38,#342052);font-family:Inter,system-ui,Segoe UI,Arial,sans-serif;color:var(--ink);min-height:100vh}
+header{padding:26px 18px 20px;text-align:center;color:white}header .brand{letter-spacing:3px;font-size:12px;color:var(--gold2);font-weight:800}h1{font-size:clamp(25px,5vw,36px);margin:8px 0 6px}header p{margin:0;color:#d8cce8;font-size:14px}
+main{max-width:1050px;margin:auto;padding:0 16px 40px}.panel{background:var(--paper);border:1px solid rgba(240,215,143,.65);border-radius:20px;padding:22px;margin:14px 0;box-shadow:0 16px 45px #10051e55}
+h2{font-size:18px;margin:0 0 16px;color:var(--violet)}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:14px}
+label{display:block;font-size:12px;font-weight:750;color:#60546d;margin-bottom:6px}input,select{width:100%;padding:12px;border:1px solid #d9cfe7;border-radius:10px;background:white;font:inherit;color:#241936}input:focus,select:focus{outline:2px solid #bd9a47;border-color:#bd9a47}
+button{border:0;border-radius:11px;padding:12px 17px;font-weight:800;cursor:pointer;font-size:14px}.primary{background:linear-gradient(120deg,#d1ab4d,#f2dc9b);color:#29183d}.secondary{background:#eee7f7;color:#382052}.actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:16px}
+.upload{border:1.5px dashed #b49acb;border-radius:13px;padding:17px;background:#f6f1fb}.hint{font-size:12px;color:var(--muted);line-height:1.5;margin:8px 0 0}
+table{width:100%;border-collapse:collapse;font-size:13px;min-width:520px}th{background:#30204a;color:#f5df9d;text-align:left}th,td{padding:11px 10px;border-bottom:1px solid #e8e0ef}td.num,th.num{text-align:right}.tablewrap{overflow:auto;margin-top:14px}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px}.metric{padding:15px;border-radius:13px;background:#f0eaf8;border:1px solid #e0d5ec}.metric small{display:block;color:#736681;font-weight:700}.metric strong{display:block;color:#382052;font-size:23px;margin-top:5px}
+.status{font-size:12px;color:var(--muted);margin-top:10px}.danger{color:#a13c43}footer{text-align:center;color:#d7cbe5;padding:8px 15px 26px;font-size:12px}
+@media(max-width:600px){.panel{padding:16px;border-radius:16px}.actions button{flex:1}}
+</style></head>
+<body>
+<header><div class="brand">K.D. ASSOCIATES</div><h1>CC Interest Calculator</h1><p>Cash Credit & Overdraft interest estimation</p></header>
+<main>
+<section class="panel"><h2>1. Upload bank statement</h2>
+<div class="upload"><input id="file" type="file" accept=".csv,.txt"><p class="hint">Upload a CSV statement with columns: Date, Debit, Credit, Balance (or Transaction Description). For an Excel/PDF statement, first export it from your bank as CSV. Your file is processed in this browser and is not uploaded to a server.</p><div id="fileStatus" class="status">No statement selected.</div></div>
+</section>
+<section class="panel"><h2>2. Interest settings</h2><div class="grid">
+<div><label for="rate">Annual interest rate (%)</label><input id="rate" type="number" min="0" max="100" step=".01" value="11.5"></div>
+<div><label for="basis">Day-count basis</label><select id="basis"><option value="365">Actual / 365</option><option value="366">Actual / 366</option><option value="360">360-day basis</option></select></div>
+<div><label for="start">Interest start date</label><input id="start" type="date"></div>
+<div><label for="end">Interest end date</label><input id="end" type="date"></div>
+</div><div class="actions"><button class="primary" id="calculate">Calculate interest</button><button class="secondary" id="sample">Load sample data</button><button class="secondary" id="reset">Reset</button></div><div class="status" id="calcStatus">Add a CSV statement or load sample transactions.</div></section>
+<section class="panel"><h2>3. Interest summary</h2><div class="cards">
+<div class="metric"><small>Estimated interest</small><strong id="interest">₹0.00</strong></div>
+<div class="metric"><small>Days calculated</small><strong id="days">0</strong></div>
+<div class="metric"><small>Peak debit balance</small><strong id="peak">₹0.00</strong></div>
+<div class="metric"><small>Transactions read</small><strong id="count">0</strong></div></div>
+<div class="tablewrap"><table><thead><tr><th>Date</th><th class="num">Debit balance</th><th class="num">Days</th><th class="num">Interest</th></tr></thead><tbody id="results"><tr><td colspan="4">No calculation yet.</td></tr></tbody></table></div>
+<div class="actions"><button class="primary" id="download" disabled>Download calculation CSV</button></div>
+<p class="hint">This is an estimate based on closing balances and the selected rate/day basis. Banks may calculate interest using daily product rules, value dates, specific statement conventions, and fees. Verify the result against the bank's sanction terms and statement before relying on it.</p></section>
+</main><footer>© K.D. ASSOCIATES · Working Capital Finance</footer>
+<script>
+let tx=[],rows=[];
+const $=id=>document.getElementById(id),fmt=n=>new Intl.NumberFormat('en-IN',{style:'currency',currency:'INR',maximumFractionDigits:2}).format(n);
+function parseDate(s){if(!s)return null;s=String(s).trim();let m=s.match(/^(\d{4})[-/](\d{1,2})[-/](\d{1,2})$/);if(m)return new Date(+m[1],+m[2]-1,+m[3]);m=s.match(/^(\d{1,2})[-/](\d{1,2})[-/](\d{2,4})$/);if(m){let y=+m[3];if(y<100)y+=2000;return new Date(y,+m[2]-1,+m[1]);}let d=new Date(s);return isNaN(d)?null:new Date(d.getFullYear(),d.getMonth(),d.getDate())}
+function num(s){let x=String(s??'').replace(/[₹,\s]/g,'').replace(/[()]/g,'');let n=Number(x);return Number.isFinite(n)?n:0}
+function csvParse(text){let lines=text.replace(/^\uFEFF/,'').split(/\r?\n/).filter(x=>x.trim());return lines.map(line=>{let a=[],v='',q=false;for(let i=0;i<line.length;i++){let c=line[i];if(c=='"'&&line[i+1]=='"'&&q){v+='"';i++}else if(c=='"')q=!q;else if(c==','&&!q){a.push(v);v=''}else v+=c}a.push(v);return a})}
+function loadCSV(text){let data=csvParse(text);if(data.length<2)throw Error('CSV must contain a header and at least one transaction.');let headers=data[0].map(x=>x.toLowerCase().trim());let pick=names=>headers.findIndex(h=>names.some(n=>h===n||h.includes(n)));
+let di=pick(['date','txn date','transaction date','value date']);let deb=pick(['debit','withdrawal','withdrawals','dr']);let cre=pick(['credit','deposit','deposits','cr']);let bal=pick(['balance','closing balance','running balance']);if(di<0)throw Error('Could not find a Date column.');
+let out=data.slice(1).map(r=>({date:parseDate(r[di]),debit:deb<0?0:num(r[deb]),credit:cre<0?0:num(r[cre]),balance:bal<0?null:num(r[bal])})).filter(x=>x.date);
+if(!out.length)throw Error('No valid transaction dates found.');out.sort((a,b)=>a.date-b.date);let running=0;for(let t of out){if(t.balance!==null)running=t.balance;else running+=t.credit-t.debit;t.balance=running}return out}
+function dateInput(d){return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')}
+$('file').addEventListener('change',async e=>{let f=e.target.files[0];if(!f)return;try{tx=loadCSV(await f.text());$('fileStatus').textContent=f.name+' — '+tx.length+' transactions loaded.';$('calcStatus').textContent='Statement ready. Set dates and rate, then calculate.';let d0=tx[0].date,d1=tx[tx.length-1].date;$('start').value=dateInput(d0);$('end').value=dateInput(d1)}catch(err){tx=[];$('fileStatus').innerHTML='<span class="danger">'+err.message+'</span>'}});
+function calc(){if(!tx.length)throw Error('Upload a CSV statement or load sample data first.');let rate=Number($('rate').value),basis=Number($('basis').value),from=parseDate($('start').value),to=parseDate($('end').value);if(!(rate>=0&&rate<=100))throw Error('Enter a valid annual rate between 0 and 100%.');if(!from||!to||to<from)throw Error('Check the interest start and end dates.');
+let relevant=tx.filter(t=>t.date<=to);if(!relevant.length)throw Error('No transactions on or before the selected end date.');let opening=0;let first=tx.findIndex(t=>t.date>=from);if(first<0)first=tx.length;for(let i=0;i<tx.length;i++){if(tx[i].date<from)opening=tx[i].balance;else break}
+let points=[];let balance=opening;let cursor=new Date(from);for(let t of relevant){if(t.date<from)continue;if(t.date>to)break;if(t.date>cursor){let days=Math.round((t.date-cursor)/86400000);if(days>0)points.push({date:new Date(cursor),balance,days,interest:Math.max(0,balance)*rate/100*days/basis});}balance=t.balance;cursor=new Date(t.date)}
+let next=new Date(to);next.setDate(next.getDate()+1);if(next>cursor){let days=Math.round((next-cursor)/86400000);points.push({date:new Date(cursor),balance,days,interest:Math.max(0,balance)*rate/100*days/basis})}
+rows=points;let total=points.reduce((s,x)=>s+x.interest,0),peak=Math.max(0,...points.map(x=>x.balance));$('interest').textContent=fmt(total);$('days').textContent=points.reduce((s,x)=>s+x.days,0);$('peak').textContent=fmt(peak);$('count').textContent=tx.filter(t=>t.date>=from&&t.date<=to).length;
+$('results').innerHTML=points.map(x=>'<tr><td>'+dateInput(x.date)+'</td><td class="num">'+fmt(x.balance)+'</td><td class="num">'+x.days+'</td><td class="num">'+fmt(x.interest)+'</td></tr>').join('')||'<tr><td colspan="4">No daily periods in selected range.</td></tr>';$('download').disabled=!points.length;$('calcStatus').textContent='Calculation complete. Positive debit balances are charged; credit balances are treated as zero.'}
+$('calculate').onclick=()=>{try{calc()}catch(e){$('calcStatus').innerHTML='<span class="danger">'+e.message+'</span>'}};
+$('sample').onclick=()=>{let base=new Date();base.setDate(base.getDate()-29);tx=[];let b=250000;for(let i=0;i<10;i++){let d=new Date(base);d.setDate(d.getDate()+i*3);let debit=i%2?15000:0,credit=i%2?0:10000;b+=debit-credit;tx.push({date:d,debit,credit,balance:b})}tx.sort((a,b)=>a.date-b.date);$('start').value=dateInput(tx[0].date);$('end').value=dateInput(new Date());$('fileStatus').textContent='Sample transactions loaded.';$('calcStatus').textContent='Sample data ready. Press Calculate interest.'};
+$('reset').onclick=()=>{tx=[];rows=[];$('file').value='';$('fileStatus').textContent='No statement selected.';$('calcStatus').textContent='Add a CSV statement or load sample transactions.';['interest','peak'].forEach(id=>$(id).textContent=fmt(0));$('days').textContent='0';$('count').textContent='0';$('results').innerHTML='<tr><td colspan="4">No calculation yet.</td></tr>';$('download').disabled=true};
+$('download').onclick=()=>{let csv='Date,Debit Balance,Days,Interest\n'+rows.map(x=>[dateInput(x.date),x.balance,x.days,x.interest.toFixed(2)].join(',')).join('\n');let a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv'}));a.download='cc-interest-calculation.csv';a.click();URL.revokeObjectURL(a.href)};
+</script></body></html>
