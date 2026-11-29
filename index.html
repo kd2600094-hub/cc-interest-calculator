@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
-<meta name="theme-color" content="#241044"><title>CC Interest Calculator</title>
+<meta name="theme-color" content="#241044"><meta name="description" content="CC and OD interest calculator by K.D. Associates"><link rel="manifest" href="manifest.webmanifest"><title>CC Interest Calculator</title>
 <style>
 :root{--violet:#241044;--violet2:#3c1d66;--gold:#d8b45a;--gold2:#f0d78f;--ink:#241936;--muted:#766d82;--paper:#fbf9ff}
 *{box-sizing:border-box}body{margin:0;background:linear-gradient(145deg,#1e0c38,#342052);font-family:Inter,system-ui,Segoe UI,Arial,sans-serif;color:var(--ink);min-height:100vh}
@@ -60,4 +60,4 @@ $('calculate').onclick=()=>{try{calc()}catch(e){$('calcStatus').innerHTML='<span
 $('sample').onclick=()=>{let base=new Date();base.setDate(base.getDate()-29);tx=[];let b=250000;for(let i=0;i<10;i++){let d=new Date(base);d.setDate(d.getDate()+i*3);let debit=i%2?15000:0,credit=i%2?0:10000;b+=debit-credit;tx.push({date:d,debit,credit,balance:b})}tx.sort((a,b)=>a.date-b.date);$('start').value=dateInput(tx[0].date);$('end').value=dateInput(new Date());$('fileStatus').textContent='Sample transactions loaded.';$('calcStatus').textContent='Sample data ready. Press Calculate interest.'};
 $('reset').onclick=()=>{tx=[];rows=[];$('file').value='';$('fileStatus').textContent='No statement selected.';$('calcStatus').textContent='Add a CSV statement or load sample transactions.';['interest','peak'].forEach(id=>$(id).textContent=fmt(0));$('days').textContent='0';$('count').textContent='0';$('results').innerHTML='<tr><td colspan="4">No calculation yet.</td></tr>';$('download').disabled=true};
 $('download').onclick=()=>{let csv='Date,Debit Balance,Days,Interest\n'+rows.map(x=>[dateInput(x.date),x.balance,x.days,x.interest.toFixed(2)].join(',')).join('\n');let a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv'}));a.download='cc-interest-calculation.csv';a.click();URL.revokeObjectURL(a.href)};
-</script></body></html>
+</script><script>if("serviceWorker" in navigator){window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js").catch(()=>{}));}let installPrompt;window.addEventListener("beforeinstallprompt",e=>{e.preventDefault();installPrompt=e;let b=document.createElement("button");b.className="primary";b.textContent="Install App";b.style.margin="0 auto 14px";b.onclick=async()=>{installPrompt.prompt();await installPrompt.userChoice;installPrompt=null;b.remove()};document.querySelector("header").appendChild(b)});</script></body></html>
