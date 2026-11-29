@@ -1,0 +1,11 @@
+{
+  "name": "CC Interest Calculator",
+  "short_name": "CC Calculator",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#241044",
+  "theme_color": "#241044",
+  "description": "Cash Credit and Overdraft interest calculator by K.D. Associates",
+  "icons": []
+}
